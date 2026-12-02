@@ -1,0 +1,28 @@
+'use strict';
+const U = {
+  MON: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  DOW: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  DOWL: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  MONL: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  pad: n => String(n).padStart(2, '0'),
+  ymd(d) { return d.getFullYear() + '-' + U.pad(d.getMonth() + 1) + '-' + U.pad(d.getDate()); },
+  parse(s) { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2] || 1); },
+  today() { return U.ymd(new Date()); },
+  addDays(s, n) { const d = U.parse(s); d.setDate(d.getDate() + n); return U.ymd(d); },
+  diff(a, b) { return Math.round((U.parse(b) - U.parse(a)) / 864e5); },
+  dim(y, m) { return new Date(y, m, 0).getDate(); },
+  dow(s) { return U.parse(s).getDay(); },
+  fmtDate(s, withYear = true) { const d = U.parse(s); return U.MON[d.getMonth()] + ' ' + d.getDate() + (withYear ? ', ' + d.getFullYear() : ''); },
+  fmtLong(s) { const d = U.parse(s); return U.DOWL[d.getDay()] + ', ' + U.MONL[d.getMonth()] + ' ' + d.getDate(); },
+  fmtMonth(ym) { const p = ym.split('-'); return U.MON[+p[1] - 1] + ' ' + p[0]; },
+  fmtTime(t) { const p = t.split(':').map(Number); return ((p[0] + 11) % 12 + 1) + ':' + U.pad(p[1]) + ' ' + (p[0] >= 12 ? 'PM' : 'AM'); },
+  fmtRange(s, e) { return U.fmtTime(s) + ' - ' + U.fmtTime(e); },
+  mins(t) { const p = t.split(':').map(Number); return p[0] * 60 + p[1]; },
+  nowHM() { const d = new Date(); return U.pad(d.getHours()) + ':' + U.pad(d.getMinutes()); },
+  uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); },
+  esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
+  clone(o) { return JSON.parse(JSON.stringify(o)); },
+  monthOf(s) { return s.slice(0, 7); },
+  addMonths(ym, n) { const p = ym.split('-').map(Number); const d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + U.pad(d.getMonth() + 1); },
+  weekStart(s) { const d = U.parse(s); const w = (d.getDay() + 6) % 7; return U.addDays(s, -w); }
+};
