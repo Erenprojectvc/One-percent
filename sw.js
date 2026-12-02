@@ -1,4 +1,4 @@
-const CACHE = 'one-percent-v2';
+const CACHE = 'one-percent-v3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/util.js', 'js/messages.js', 'js/store.js', 'js/logic.js', 'js/ui.js',
