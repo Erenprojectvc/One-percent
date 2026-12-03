@@ -11,7 +11,7 @@ const More = {
       <div class="mrow" style="opacity:.75"><span>Achievements</span><span class="r">Coming soon</span></div>
       <button class="mrow" data-a="mhow"><span>How to use</span><span class="r">&#8250;</span></button>
       <button class="mrow bad" data-a="mreset"><span>Reset data</span><span class="r">&#8250;</span></button>
-      <p class="muted" style="text-align:center;margin-top:18px">One Percent &#183; Version 7 &#183; Everything stays on this device.<br>Use Backup so you never lose your data.</p>
+      <p class="muted" style="text-align:center;margin-top:18px">One Percent &#183; Version 8 &#183; Everything stays on this device.<br>Use Backup so you never lose your data.</p>
       <input type="file" id="bkfile" accept="application/json,.json" class="hide">`;
   },
   appearance() {

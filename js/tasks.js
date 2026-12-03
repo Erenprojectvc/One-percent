@@ -133,7 +133,7 @@ const T = {
         F.a = a; F.b = b;
         // While the last day is being picked, a one-time task can reach at most 5 days.
         T.cal.o.max = picking ? U.addDays(a, 4) : null; T.cal.draw();
-        if (!picking && F.mode === 'new' && U.diff(a, b) + 1 >= 5) { T.askLong(); return; }
+        if (!picking && F.mode === 'new' && U.diff(a, b) + 1 >= 5) { T.refresh(); T.askLong(); return; }
         T.refresh();
       } });
     } else {

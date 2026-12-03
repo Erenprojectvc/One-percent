@@ -116,7 +116,7 @@ body.noanim .react svg,body.noanim .react .tear{animation:none!important}
 .cal .w{font-size:12px;color:var(--mu);padding:4px 0}
 .cal .dd{height:38px;border:0;background:transparent;border-radius:8px;font-size:14px;padding:0}
 .cal .dd[disabled]{opacity:.28;cursor:not-allowed}
-.cal .dd.in{background:var(--soft)}
+.cal .dd.in{background:rgba(128,128,128,.38);font-weight:600}
 .cal .dd.sel{background:var(--pr);color:var(--prt);font-weight:700}
 .cal .dd.tdy{outline:1px solid var(--mu)}
 /* forms */
