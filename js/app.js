@@ -39,7 +39,12 @@ const App = {
     setInterval(App.tick, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) App.tick(); });
     window.addEventListener('focus', App.tick);
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      const had = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js').catch(() => { });
+      // When a new version takes over, reload once so the latest files show.
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !App.reloading) { App.reloading = true; location.reload(); } });
+    }
   }
 };
 
