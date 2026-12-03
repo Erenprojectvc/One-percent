@@ -5,8 +5,8 @@ let S = null;
 function defaults() {
   return {
     v: 1, tasks: [], recs: {}, goals: [],
-    settings: { theme: 'dark', accent: 'default', alerts: true, sound: true, anim: true, photosOn: true },
-    meta: { bags: {}, last: '', lastMorning: '', morningDay: '', recapDay: '', sadDay: '', msg: '', msgDay: '' }
+    settings: { theme: 'dark', accent: 'default', anim: true, photosOn: true },
+    meta: { bags: {}, last: '', lastMorning: '', morningDay: '', recapDay: '', sadDay: '', msg: '', msgDay: '', hid: {} }
   };
 }
 function normalize(o) {
@@ -51,11 +51,18 @@ const Photos = {
       q.onerror = () => res();
     });
   },
-  add(data) {
+  add(data, c, ar) {
     const p = { id: U.uid(), data, ts: Date.now() + Photos.list.length };
+    if (c && ar) { p.c = c; p.ar = ar; }
     Photos.list.push(p);
     if (!Photos.mem) Photos.store('readwrite').put(p);
     return p;
+  },
+  // Save a new crop (zoom and position) for a photo. The original picture is never changed.
+  update(id, c, ar) {
+    const p = Photos.list.find(x => x.id === id); if (!p) return;
+    p.c = c; p.ar = ar;
+    if (!Photos.mem) Photos.store('readwrite').put(p);
   },
   del(id) {
     Photos.list = Photos.list.filter(p => p.id !== id);
@@ -64,14 +71,14 @@ const Photos = {
   async replaceAll(arr) {
     Photos.list = [];
     if (!Photos.mem) await new Promise(res => { const q = Photos.store('readwrite').clear(); q.onsuccess = q.onerror = () => res(); });
-    (arr || []).slice(0, 10).forEach(p => { if (p && p.data) Photos.add(p.data); });
+    (arr || []).slice(0, 10).forEach(p => { if (p && p.data) Photos.add(p.data, p.c, p.ar); });
   }
 };
 
 const Backup = {
   build(withPhotos) {
     const o = { app: 'one-percent', v: 1, exportedAt: new Date().toISOString(), data: S };
-    if (withPhotos) o.photos = Photos.list.map(p => ({ data: p.data }));
+    if (withPhotos) o.photos = Photos.list.map(p => ({ data: p.data, c: p.c, ar: p.ar }));
     return JSON.stringify(o);
   },
   download(withPhotos) {

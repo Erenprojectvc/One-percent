@@ -55,6 +55,7 @@ const L = {
       const ss = L.sessionsOn(t, d);
       ss.forEach((x, i) => {
         const it = L.mk(t, d, i, x, false);
+        if (t.endNow === d && !(it.rec && it.rec.st)) return;
         if (t.deleted && d >= t.deleted) {
           const r = it.rec;
           if (!(r && r.st === 'done' && !(r.rd && r.rd > d))) return;
@@ -77,6 +78,7 @@ const L = {
         const ss = L.sessionsOn(t, d);
         ss.forEach((x, i) => {
           if (seen.has(i)) return;
+          if (t.endNow === d && !S.recs[L.key(t, d, i)]) return;
           seen.add(i);
           const rec = S.recs[L.key(t, d, i)];
           const st = rec ? rec.st : 'none';
@@ -142,9 +144,9 @@ const L = {
     const out = [];
     for (const k of Object.keys(S.recs)) {
       const r = S.recs[k];
-      if (r.st !== 'pause' || r.resched) continue;
+      if (r.st !== 'pause' || r.resched || r.hid) continue;
       const p = L.parseKey(k), t = L.taskById(p.id);
-      if (!t) continue;
+      if (!t || p.date < U.addDays(U.today(), -7)) continue;
       const ss = L.sessionsOn(t, p.date);
       const x = ss[p.idx] || t.sessions[p.idx];
       if (!x) continue;
@@ -153,21 +155,27 @@ const L = {
     out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.s < b.s ? -1 : 1));
     return out;
   },
+  // Last 7 days only. Older or removed items leave the list but stay in the records and Insights.
   finishedList(limit = 60) {
-    const out = [], today = U.today();
-    for (let k = 1; k <= 180 && out.length < limit; k++) {
+    const out = [], today = U.today(), hid = S.meta.hid || {};
+    for (let k = 1; k <= 7 && out.length < limit; k++) {
       const d = U.addDays(today, -k);
       const by = {};
       for (const it of L.itemsFor(d)) (by[it.task.id] = by[it.task.id] || []).push(it);
       for (const id of Object.keys(by)) {
         const a = by[id];
         const sts = a.map(i => L.stat(i.rec, d).st);
-        if (sts.every(s => s === 'done' || s === 'drop')) {
+        if (sts.every(s => s === 'done' || s === 'drop') && !hid[id + '|' + d]) {
           const done = sts.filter(s => s === 'done').length;
           out.push({ task: a[0].task, date: d, label: done === 0 ? 'Dropped' : (done === sts.length ? 'Completed' : 'Completed ' + done + '/' + sts.length) });
         }
       }
     }
+    // Repeating tasks ended in the last 7 days.
+    for (const t of S.tasks) {
+      if (t.endNow && U.diff(t.endNow, today) <= 7 && !hid[t.id + '|' + t.endNow + '|end']) out.push({ task: t, date: t.endNow, label: 'Ended', key: t.id + '|' + t.endNow + '|end' });
+    }
+    out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     return out.slice(0, limit);
   },
   patternText(t) {
@@ -192,6 +200,6 @@ const L = {
   overdue(g) { return g.st === 'active' && g.ym < U.monthOf(U.today()); },
 
   // ---------- snapshots for Undo ----------
-  snap() { return { tasks: U.clone(S.tasks), recs: U.clone(S.recs), goals: U.clone(S.goals) }; },
-  restore(s) { S.tasks = s.tasks; S.recs = s.recs; S.goals = s.goals; save(); }
+  snap() { return { tasks: U.clone(S.tasks), recs: U.clone(S.recs), goals: U.clone(S.goals), hid: U.clone(S.meta.hid || {}) }; },
+  restore(s) { S.tasks = s.tasks; S.recs = s.recs; S.goals = s.goals; S.meta.hid = s.hid || {}; save(); }
 };

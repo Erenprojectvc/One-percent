@@ -1,6 +1,6 @@
 'use strict';
 const App = {
-  tab: 'home', day: '', alerted: {},
+  tab: 'home', day: '',
   TABS: [['home', 'Home'], ['task', 'Task'], ['goal', 'Goal'], ['insights', 'Insights'], ['more', 'More']],
   mod() { return { home: H, task: T, goal: G, insights: IS, more: More }[App.tab]; },
   render() {
@@ -21,25 +21,13 @@ const App = {
   checkDay() {
     const today = U.today();
     if (App.day !== today) {
-      App.day = today; App.alerted = {};
+      App.day = today;
       H.startDay(); H.recap();
       T.open = null;
       App.render();
     } else { H.checkSad(); }
   },
-  // Alerts at session start time (only while the app is open).
-  tick() {
-    App.checkDay();
-    if (!S.settings.alerts) return;
-    const now = U.nowHM(), items = L.todayItems();
-    L.stats(items, U.today());
-    items.forEach(i => {
-      if (i.carry || i.st !== 'none' || i.s !== now || App.alerted[i.key]) return;
-      App.alerted[i.key] = 1;
-      UI.toast("It's " + U.fmtTime(i.s) + ': time for ' + i.task.name, { alert: true });
-      UI.beep();
-    });
-  },
+  tick() { App.checkDay(); },
   async init() {
     load();
     UI.apply();

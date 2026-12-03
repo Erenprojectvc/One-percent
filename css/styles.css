@@ -76,7 +76,12 @@ body.noanim .react svg,body.noanim .react .tear{animation:none!important}
 .tog.on::after{transform:translateX(18px)}
 .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .pgrid .ph{aspect-ratio:1;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--soft)}
+.pgrid .ph{position:relative}
 .pgrid .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid .ph img.cr{position:absolute;max-width:none;object-fit:fill}
+.crop{position:relative;width:min(72vw,300px);aspect-ratio:1;overflow:hidden;border-radius:14px;background:#000;touch-action:none;margin:0 auto;cursor:grab}
+.crop img{position:absolute;max-width:none;object-fit:fill;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.zoom{width:100%;accent-color:var(--pr)}
 .pgrid .add{aspect-ratio:1;border-radius:10px;border:1.5px dashed var(--bd);background:transparent;color:var(--mu);font-size:24px;display:flex;align-items:center;justify-content:center}
 .pgrid .empty{aspect-ratio:1;border-radius:10px;border:1.5px dashed var(--bd);opacity:.45}
 /* list rows */
@@ -102,8 +107,6 @@ body.noanim .react svg,body.noanim .react .tear{animation:none!important}
 .dlg h3,.sheet h3{font-size:20px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100% - 32px);max-width:488px;background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;z-index:40}
 .toast button{background:none;border:0;color:#93c5fd;font-weight:700;font-size:14px;padding:6px}
-.toast.alert{top:14px;bottom:auto;background:var(--pr);color:var(--prt);border:0;font-weight:600}
-.toast.alert button{color:var(--prt)}
 /* calendar */
 .cal{background:var(--card);border-radius:14px;padding:12px}
 .cal .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
@@ -135,6 +138,7 @@ body.noanim .react svg,body.noanim .react .tear{animation:none!important}
 .swipe .trash{position:absolute;right:0;top:0;bottom:0;width:72px;border:0;background:var(--bad);color:#fff;display:flex;align-items:center;justify-content:center}
 .swipe .sw-in{position:relative;background:var(--card);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;touch-action:pan-y;transition:transform .2s}
 .swipe .sw-in.drag{transition:none}
+.swipe .sw-in.col{display:block;padding:0}
 .swipe.fin .sw-in{background:var(--soft)}
 .swipe .sw-in.open{transform:translateX(-72px)}
 .swipe.over .sw-in{border:2px solid var(--bad)}
@@ -173,3 +177,5 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .recap{align-items:center;text-align:center}
 .recap .react svg{width:84px;height:84px}
 @media (min-width:560px){#app{border-left:1px solid var(--bd);border-right:1px solid var(--bd)}}
+
+.pbtns{display:flex;flex-direction:column;gap:6px;flex-shrink:0}

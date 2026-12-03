@@ -102,7 +102,7 @@ const H = {
     const on = S.settings.photosOn, n = Photos.list.length;
     let grid = '';
     if (on) {
-      grid = '<div class="pgrid">' + Photos.list.map(p => `<button class="ph" data-a="pview" data-id="${p.id}" aria-label="Open photo"><img src="${p.data}" alt="Inspiration photo"></button>`).join('');
+      grid = '<div class="pgrid">' + Photos.list.map(p => `<button class="ph" data-a="pview" data-id="${p.id}" aria-label="Open photo">${H.thumb(p)}</button>`).join('');
       if (n < 10) grid += '<button class="add" data-a="padd" aria-label="Add photo">+</button>';
       for (let i = n + 1; i < 10; i++) grid += '<div class="empty"></div>';
       grid += '</div>';
@@ -137,7 +137,7 @@ const H = {
         c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        res(c.toDataURL('image/jpeg', 0.82));
+        res({ data: c.toDataURL('image/jpeg', 0.82), ar: c.width / c.height });
       };
       img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
       img.src = url;
@@ -148,9 +148,59 @@ const H = {
     for (const f of Array.from(files)) {
       if (room <= 0) { UI.toast('You can add up to 10 photos.'); break; }
       if (!/^image\//.test(f.type)) continue;
-      try { Photos.add(await H.resize(f)); room--; added++; } catch (e) { UI.toast('Could not read one of the photos.'); }
+      try {
+        const r = await H.resize(f);
+        const c = await H.cropper(r.data, r.ar, null, files.length > 1 ? 'Photo ' + (Array.from(files).indexOf(f) + 1) + ' of ' + files.length : '');
+        if (!c) continue;
+        Photos.add(r.data, c, r.ar); room--; added++;
+      } catch (e) { UI.toast('Could not read one of the photos.'); }
     }
     if (added) App.render();
+  },
+  // Where the picture sits inside the square tile, as fractions of the tile.
+  geom(ar, c) {
+    const z = Math.min(4, Math.max(1, c.z || 1)), W = (ar >= 1 ? ar : 1) * z, Hh = (ar >= 1 ? 1 : 1 / ar) * z;
+    const fx = Math.min(1 - 0.5 / W, Math.max(0.5 / W, c.fx == null ? 0.5 : c.fx)), fy = Math.min(1 - 0.5 / Hh, Math.max(0.5 / Hh, c.fy == null ? 0.5 : c.fy));
+    return { z, fx, fy, W, H: Hh, left: 0.5 - fx * W, top: 0.5 - fy * Hh };
+  },
+  imgStyle(ar, c) { const g = H.geom(ar, c); return `width:${g.W * 100}%;height:${g.H * 100}%;left:${g.left * 100}%;top:${g.top * 100}%`; },
+  thumb(p) {
+    if (!p.c || !p.ar) return `<img src="${p.data}" alt="Inspiration photo">`;
+    return `<img class="cr" src="${p.data}" alt="Inspiration photo" style="${H.imgStyle(p.ar, p.c)}">`;
+  },
+  aspect(data) { return new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth / i.naturalHeight); i.onerror = () => res(1); i.src = data; }); },
+  // Zoom and move the picture inside the small square. Resolves with { z, fx, fy }, or null if cancelled.
+  cropper(data, ar, c0, label) {
+    return new Promise(res => {
+      let c = Object.assign({ z: 1, fx: 0.5, fy: 0.5 }, c0 || {});
+      const w = UI.custom(`<h3>Adjust photo</h3>${label ? `<div class="muted">${U.esc(label)}</div>` : ''}
+        <div class="crop"><img src="${data}" alt="Photo preview" draggable="false"></div>
+        <label class="lb" style="margin:0">Zoom</label>
+        <input type="range" class="zoom" min="1" max="4" step="0.01" value="${c.z}" aria-label="Zoom">
+        <div class="muted" style="font-size:14px">Drag to move. Pinch or use the slider to zoom. The small picture shows this area, and tapping it shows the whole photo.</div>
+        <div class="row"><button class="btn" data-v="no">Cancel</button><button class="btn p" data-v="ok">Save</button></div>`, 'dlg');
+      w.addEventListener('click', e => { if (e.target === w) e.stopPropagation(); }, true);
+      const stage = w.querySelector('.crop'), img = stage.querySelector('img'), zoom = w.querySelector('.zoom');
+      const draw = () => { const g = H.geom(ar, c); c.fx = g.fx; c.fy = g.fy; c.z = g.z; img.setAttribute('style', H.imgStyle(ar, c)); zoom.value = c.z; };
+      const pts = new Map(); let last = 0;
+      const dist = () => { const a = Array.from(pts.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+      stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) last = dist(); });
+      stage.addEventListener('pointermove', e => {
+        const p = pts.get(e.pointerId); if (!p) return;
+        const g = H.geom(ar, c), size = stage.clientWidth;
+        if (pts.size === 1) { c.fx -= (e.clientX - p.x) / (size * g.W); c.fy -= (e.clientY - p.y) / (size * g.H); }
+        p.x = e.clientX; p.y = e.clientY;
+        if (pts.size === 2) { const d = dist(); if (last) c.z = Math.min(4, Math.max(1, c.z * d / last)); last = d; }
+        draw();
+      });
+      const up = e => { pts.delete(e.pointerId); last = 0; };
+      stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+      stage.addEventListener('wheel', e => { e.preventDefault(); c.z = Math.min(4, Math.max(1, c.z * (e.deltaY < 0 ? 1.08 : 0.92))); draw(); }, { passive: false });
+      zoom.addEventListener('input', () => { c.z = +zoom.value; draw(); });
+      w.querySelector('[data-v=no]').addEventListener('click', () => { UI.closeTop(); res(null); });
+      w.querySelector('[data-v=ok]').addEventListener('click', () => { UI.closeTop(); res({ z: Math.round(c.z * 100) / 100, fx: Math.round(c.fx * 1000) / 1000, fy: Math.round(c.fy * 1000) / 1000 }); });
+      draw();
+    });
   }
 };
 
@@ -181,8 +231,13 @@ A.ptog = () => { S.settings.photosOn = !S.settings.photosOn; save(); App.render(
 A.padd = () => { const f = document.getElementById('pfile'); if (f) f.click(); };
 A.pview = el => {
   const p = Photos.list.find(x => x.id === el.dataset.id); if (!p) return;
-  const w = UI.custom(`<img src="${p.data}" alt="Inspiration photo"><div class="row"><button class="btn p" data-v="close" style="width:auto;padding:0 28px">Close</button><button class="btn d" data-v="del" style="width:auto;padding:0 22px">Delete photo</button></div><div class="muted" style="color:#d1d5db">Tap anywhere to return to small size</div>`, 'viewer');
+  const w = UI.custom(`<img src="${p.data}" alt="Inspiration photo"><div class="row"><button class="btn p" data-v="close" style="width:auto;padding:0 22px">Close</button><button class="btn" data-v="adj" style="width:auto;padding:0 22px">Adjust</button><button class="btn d" data-v="del" style="width:auto;padding:0 22px">Delete photo</button></div><div class="muted" style="color:#d1d5db">Tap anywhere to return to small size</div>`, 'viewer');
   w.querySelector('img').addEventListener('click', () => UI.closeTop());
   w.querySelector('[data-v=close]').addEventListener('click', () => UI.closeTop());
+  w.querySelector('[data-v=adj]').addEventListener('click', async () => {
+    UI.closeTop();
+    const ar = p.ar || await H.aspect(p.data), c = await H.cropper(p.data, ar, p.c, '');
+    if (c) { Photos.update(p.id, c, ar); App.render(); }
+  });
   w.querySelector('[data-v=del]').addEventListener('click', () => { UI.closeTop(); UI.confirm('Delete this photo?', 'It will be removed from this device.', 'Delete', () => { Photos.del(p.id); App.render(); }); });
 };

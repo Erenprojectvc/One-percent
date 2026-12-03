@@ -6,8 +6,6 @@ const More = {
     const acc = { default: 'Default', navy: 'Navy', blue: 'Blue', green: 'Green' }[st.accent] || 'Default';
     return `<div class="page-h"><h1>More</h1></div>
       <button class="mrow" data-a="mbackup"><span>Backup</span><span class="r">Export / Import &#8250;</span></button>
-      ${tog('alerts', 'Alerts')}
-      ${tog('sound', 'Sound')}
       ${tog('anim', 'Animations')}
       <button class="mrow" data-a="mlook"><span>Appearance</span><span class="r">${st.theme === 'light' ? 'Light' : 'Black'} &#183; ${acc} &#8250;</span></button>
       <div class="mrow" style="opacity:.75"><span>Achievements</span><span class="r">Coming soon</span></div>
@@ -41,11 +39,11 @@ const More = {
       <div class="stack" style="font-size:15px;line-height:1.5">
         <div class="card"><b>Your day</b><br>The Home donut shows today's progress. Each task gets an equal share, split between its sessions.</div>
         <div class="card"><b>Update a session</b><br><b>Start</b> adds half of its share. <b>Completed</b> (only after Start) adds the rest. <b>Paused</b> keeps what you started and leaves the rest blank. <b>Drop</b> removes it and the shares are recalculated.</div>
-        <div class="card"><b>Paused sessions</b><br>Edit them in the Task tab, under Paused. A new copy appears on the date you pick, and the original day keeps its gap.</div>
+        <div class="card"><b>Paused sessions</b><br>Find them in the Task tab, under Paused. <b>Edit</b> moves one day (pick a new date and time) or changes every upcoming occurrence of a repeating task. <b>Dismiss</b> removes it from the list, and it still counts as paused in Insights. Items clear themselves after 7 days.</div>
+        <div class="card"><b>Ending a repeating task</b><br>Open it in the Task tab and tap <b>End now</b>. Sessions you already updated today stay, untouched ones are removed, and nothing is scheduled after today.</div>
         <div class="card"><b>Needs update</b><br>A session you did not finish is carried to the next day with a Needs update label. Pause it, then reschedule, or drop it.</div>
         <div class="card"><b>Reactions</b><br>100% brings confetti. 61-99% shows a thumbs-up. 60% or below shows a gentle sad icon in the evening or at midnight.</div>
         <div class="card"><b>Install the app</b><br><b>iPhone:</b> open in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> open in Chrome, tap the menu, then Install app or Add to Home screen.</div>
-        <div class="card"><b>Alerts</b><br>Alerts and sound play at a session's start time while the app is open.</div>
         <button class="btn p" data-a="mback">Back</button>
       </div>`);
     p.scrollTop = 0;
@@ -63,7 +61,7 @@ const More = {
   }
 };
 
-A.mset = el => { const k = el.dataset.k; S.settings[k] = !S.settings[k]; save(); UI.apply(); if (k === 'sound' && S.settings.sound) UI.beep(); App.render(); };
+A.mset = el => { const k = el.dataset.k; S.settings[k] = !S.settings[k]; save(); UI.apply(); App.render(); };
 A.mlook = () => More.appearance();
 A.mtheme = el => { S.settings.theme = el.dataset.v; save(); UI.apply(); More.appearance(); App.render(); };
 A.macc = el => { S.settings.accent = el.dataset.v; save(); UI.apply(); More.appearance(); App.render(); };

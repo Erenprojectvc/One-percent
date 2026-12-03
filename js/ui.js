@@ -78,14 +78,14 @@ const UI = {
   toast(msg, opt = {}) {
     document.querySelectorAll('.toast').forEach(t => t.remove());
     const t = document.createElement('div');
-    t.className = 'toast' + (opt.alert ? ' alert' : '');
+    t.className = 'toast';
     t.setAttribute('role', 'status');
-    t.innerHTML = `<span>${U.esc(msg)}</span>${opt.undo ? '<button>Undo</button>' : (opt.alert ? '<button>OK</button>' : '')}`;
+    t.innerHTML = `<span>${U.esc(msg)}</span>${opt.undo ? '<button>Undo</button>' : ''}`;
     document.body.appendChild(t);
     const b = t.querySelector('button');
     if (b) b.addEventListener('click', () => { t.remove(); if (opt.undo) opt.undo(); });
     clearTimeout(UI._tt);
-    UI._tt = setTimeout(() => t.remove(), opt.ms || (opt.alert ? 9000 : 6000));
+    UI._tt = setTimeout(() => t.remove(), opt.ms || 6000);
   },
 
   // ---------- popup menu ----------
@@ -101,24 +101,6 @@ const UI = {
     document.body.appendChild(m);
   },
   closeMenu() { const m = document.getElementById('menu'); if (m) m.remove(); },
-
-  // ---------- sound, haptics ----------
-  beep() {
-    if (!S.settings.sound) return;
-    try {
-      const ac = UI._ac || (UI._ac = new (window.AudioContext || window.webkitAudioContext)());
-      [660, 880].forEach((f, i) => {
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.frequency.value = f; o.type = 'sine';
-        g.gain.setValueAtTime(0.0001, ac.currentTime + i * 0.18);
-        g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + i * 0.18 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + i * 0.18 + 0.16);
-        o.connect(g); g.connect(ac.destination);
-        o.start(ac.currentTime + i * 0.18); o.stop(ac.currentTime + i * 0.18 + 0.18);
-      });
-      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-    } catch (e) { /* audio blocked until a tap, ignore */ }
-  },
 
   // ---------- confetti ----------
   confetti() {
